@@ -111,6 +111,10 @@ ${append}`;
 # and won't start nginx if it fails. Elsewhere, run it yourself and stop if it exits non-zero.
 set -eu
 
+# Matches bytes, so [[:space:]] and [[:cntrl:]] mean the same characters in every image.
+LC_ALL=C
+export LC_ALL
+
 fail() {
   echo "vite-runtime-config: $1" >&2
   exit 1

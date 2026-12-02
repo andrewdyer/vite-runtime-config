@@ -19,8 +19,9 @@ export interface RuntimeSettingDefinition {
    * it starts, or the dev server's, `.env` files included.
    *
    * @remarks
-   * Surrounding whitespace, newlines included, is removed before the value is checked, and a value
-   * of only whitespace counts as not set.
+   * Surrounding ASCII whitespace (spaces, tabs, newlines, vertical tabs, form feeds and carriage
+   * returns) is removed before the value is checked, and a value of only whitespace counts as not
+   * set. Other spaces, such as U+00A0, are kept.
    */
   env: string;
   /**

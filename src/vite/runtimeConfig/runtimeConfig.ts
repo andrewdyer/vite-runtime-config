@@ -6,6 +6,7 @@ import { type Connect, loadEnv, type Plugin, type ResolvedConfig } from 'vite';
 import { assertSettings } from '@/vite/assertSettings';
 import { checkValue } from '@/vite/checkValue';
 import { entrypointScript } from '@/vite/entrypointScript';
+import { trimValue } from '@/vite/trimValue';
 import type { RuntimeSettings } from '@/vite/types';
 
 /**
@@ -90,7 +91,8 @@ function runtimeConfig(options: RuntimeConfigOptions): Plugin {
 
     for (const [name, definition] of Object.entries(settings)) {
       const value =
-        env[definition.env]?.trim() || definition.development?.trim();
+        trimValue(env[definition.env] ?? '') ||
+        trimValue(definition.development ?? '');
 
       if (!value) {
         if (definition.optional) {

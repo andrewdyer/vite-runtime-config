@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { checkValue } from '@/vite/checkValue';
-import type { RuntimeSettings } from '@/vite/types';
+import { trimValue } from '@/vite/trimValue';
+import type { RuntimeSettings, RuntimeSettingType } from '@/vite/types';
 
 import entrypointScript from './entrypointScript';
 
@@ -175,6 +176,57 @@ describe('entrypointScript', () => {
 
     expect(result.status).toBe(0);
     expect(readFileSync(out, 'utf8')).not.toContain('sentryDsn');
+  });
+
+  describe('should handle whitespace as the dev server does', () => {
+    const padding = [' ', '\t', '\n', '\v', '\f', '\r', '\u00a0'];
+    const cases = (['string', 'url', 'origin'] as const).flatMap(
+      (type): [RuntimeSettingType, string][] => {
+        const base =
+          type === 'string' ? 'Staging EU' : 'https://api.example.com';
+
+        return padding.flatMap((pad) => [
+          [type, `${pad}${base}${pad}`],
+          [type, `${pad}${pad}`],
+        ]);
+      }
+    );
+
+    it.each(cases)('for %s %j', (type, value) => {
+      const devResult = (() => {
+        const trimmed = trimValue(value);
+
+        if (!trimmed) {
+          return undefined;
+        }
+
+        try {
+          return checkValue('VALUE_UNDER_TEST', trimmed, type);
+        } catch {
+          return undefined;
+        }
+      })();
+      const script = path.join(dir, 'check.sh');
+      writeFileSync(
+        script,
+        entrypointScript({ x: { env: 'VALUE_UNDER_TEST', type } }, out)
+      );
+      const result = spawnSync('sh', [script], {
+        env: { PATH: process.env.PATH, VALUE_UNDER_TEST: value },
+        encoding: 'utf8',
+      });
+      const scriptResult =
+        result.status === 0
+          ? (() => {
+              const window: { __RUNTIME_CONFIG__?: { x?: string } } = {};
+              new Function('window', readFileSync(out, 'utf8'))(window);
+
+              return window.__RUNTIME_CONFIG__?.x;
+            })()
+          : undefined;
+
+      expect(scriptResult).toBe(devResult);
+    });
   });
 
   it('should check an optional setting when it is set', () => {
