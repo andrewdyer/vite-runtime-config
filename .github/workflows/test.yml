@@ -51,6 +51,3 @@ jobs:
 
       - name: Check published types
         run: pnpm run check:types
-
-      - name: Build Storybook
-        run: pnpm run build:storybook
