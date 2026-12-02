@@ -1,18 +1,21 @@
 /// <reference types="vitest/config" />
 
-import react from '@vitejs/plugin-react-swc';
+import { fileURLToPath } from 'node:url';
+
 import { defineConfig } from 'vite';
 import dts from 'vite-plugin-dts';
 
 export default defineConfig({
+  resolve: {
+    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+  },
   plugins: [
-    react(),
     dts({
       entryRoot: 'src',
       outDir: 'dist/types',
       tsconfigPath: './tsconfig.lib.json',
-      insertTypesEntry: true,
       copyDtsFiles: true,
+      insertTypesEntry: true,
       rollupTypes: true,
     }),
   ],
@@ -20,18 +23,18 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     lib: {
-      entry: 'src/index.ts',
+      // The browser's reader, and the Vite plugin, which runs in Node.
+      entry: { index: 'src/index.ts', vite: 'src/vite/index.ts' },
       formats: ['es'],
-      fileName: () => 'index.js',
+      fileName: (_format, name) => `${name}.js`,
     },
     rollupOptions: {
-      external: ['react', 'react-dom', 'react/jsx-runtime'],
+      external: ['vite', /^node:/],
     },
   },
   test: {
     globals: true,
     environment: 'jsdom',
-    setupFiles: 'src/setupTests.ts',
     include: ['src/**/*.{test,spec}.{js,ts,jsx,tsx}'],
     typecheck: {
       tsconfig: './tsconfig.test.json',
@@ -52,10 +55,8 @@ export default defineConfig({
         'src/**/*.d.ts',
         'src/**/index.{js,jsx,ts,tsx}',
         'src/**/*.{test,spec}.{js,jsx,ts,tsx}',
-        'src/**/*.stories.{ts,tsx}',
         'src/**/*.mock.{js,ts}',
         '**/{vite,eslint}.config.{js,ts}',
-        'src/setupTests.ts',
       ],
     },
   },
