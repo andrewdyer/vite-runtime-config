@@ -30,7 +30,7 @@ const checkValue = (
     }
     case 'url':
       // eslint-disable-next-line no-control-regex
-      if (!/^https?:\/\/[^\s"\\<>\x00-\x1f\x7f]+$/.test(value)) {
+      if (!/^https?:\/\/[^ "\\<>\x00-\x1f\x7f]+$/.test(value)) {
         throw new Error(
           `vite-runtime-config: ${env} must be an http(s) URL without spaces, quotes, backslashes or angle brackets, not: ${value}`
         );

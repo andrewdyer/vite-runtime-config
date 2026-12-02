@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { checkValue } from '@/vite/checkValue';
-import type { RuntimeSettings } from '@/vite/types';
+import { trimValue } from '@/vite/trimValue';
+import type { RuntimeSettings, RuntimeSettingType } from '@/vite/types';
 
 import entrypointScript from './entrypointScript';
 
@@ -98,7 +99,6 @@ describe('entrypointScript', () => {
     ['LABEL', 'say "hi"', 'must not contain'],
     ['LABEL', 'back\\slash', 'must not contain'],
     ['LABEL', 'line\nbreak', 'must not contain'],
-    ['LABEL', 'Staging\n', 'must not contain'],
     ['API_ORIGIN', 'https://api.example.com:abc', 'valid host and port'],
     ['API_ORIGIN', 'https://api.example.com?x=1', 'with no path'],
     ['DOCS_URL', 'https://?', 'valid host and port'],
@@ -149,6 +149,84 @@ describe('entrypointScript', () => {
     });
 
     expect(result.status === 0).toBe(devAccepts);
+  });
+
+  it('should trim surrounding whitespace, newlines included, before checking each value', () => {
+    const result = run({
+      API_ORIGIN: '  https://api.example.com/  ',
+      DOCS_URL: '\thttps://docs.example.com/guide?v=2 ',
+      LABEL: 'Staging EU\n',
+    });
+
+    expect(result.status).toBe(0);
+    expect(readFileSync(out, 'utf8')).toBe(
+      'window.__RUNTIME_CONFIG__ = {"apiOrigin":"https://api.example.com","docsUrl":"https://docs.example.com/guide?v=2","label":"Staging EU"};\n'
+    );
+  });
+
+  it('should fail when a required setting is only whitespace', () => {
+    const result = run({ ...valid, LABEL: '   ' });
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('vite-runtime-config: LABEL must be set');
+  });
+
+  it('should leave out an optional setting of only whitespace', () => {
+    const result = run({ ...valid, SENTRY_DSN: ' \t ' });
+
+    expect(result.status).toBe(0);
+    expect(readFileSync(out, 'utf8')).not.toContain('sentryDsn');
+  });
+
+  describe('should handle whitespace as the dev server does', () => {
+    const padding = [' ', '\t', '\n', '\v', '\f', '\r', '\u00a0'];
+    const cases = (['string', 'url', 'origin'] as const).flatMap(
+      (type): [RuntimeSettingType, string][] => {
+        const base =
+          type === 'string' ? 'Staging EU' : 'https://api.example.com';
+
+        return padding.flatMap((pad) => [
+          [type, `${pad}${base}${pad}`],
+          [type, `${pad}${pad}`],
+        ]);
+      }
+    );
+
+    it.each(cases)('for %s %j', (type, value) => {
+      const devResult = (() => {
+        const trimmed = trimValue(value);
+
+        if (!trimmed) {
+          return undefined;
+        }
+
+        try {
+          return checkValue('VALUE_UNDER_TEST', trimmed, type);
+        } catch {
+          return undefined;
+        }
+      })();
+      const script = path.join(dir, 'check.sh');
+      writeFileSync(
+        script,
+        entrypointScript({ x: { env: 'VALUE_UNDER_TEST', type } }, out)
+      );
+      const result = spawnSync('sh', [script], {
+        env: { PATH: process.env.PATH, VALUE_UNDER_TEST: value },
+        encoding: 'utf8',
+      });
+      const scriptResult =
+        result.status === 0
+          ? (() => {
+              const window: { __RUNTIME_CONFIG__?: { x?: string } } = {};
+              new Function('window', readFileSync(out, 'utf8'))(window);
+
+              return window.__RUNTIME_CONFIG__?.x;
+            })()
+          : undefined;
+
+      expect(scriptResult).toBe(devResult);
+    });
   });
 
   it('should check an optional setting when it is set', () => {

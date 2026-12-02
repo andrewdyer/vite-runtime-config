@@ -6,6 +6,7 @@ import { type Connect, loadEnv, type Plugin, type ResolvedConfig } from 'vite';
 import { assertSettings } from '@/vite/assertSettings';
 import { checkValue } from '@/vite/checkValue';
 import { entrypointScript } from '@/vite/entrypointScript';
+import { trimValue } from '@/vite/trimValue';
 import type { RuntimeSettings } from '@/vite/types';
 
 /**
@@ -81,14 +82,17 @@ function runtimeConfig(options: RuntimeConfigOptions): Plugin {
   const configPath = () => `${config.base}config.js`;
 
   /**
-   * Resolves each setting from the environment or its development value, checking each.
+   * Resolves each setting from the environment or its development value, trimming and checking
+   * each. A value of only whitespace counts as not set.
    */
   const developmentSettings = (): Record<string, string> => {
     const env = loadEnv(config.mode, config.envDir || config.root, '');
     const values: Record<string, string> = {};
 
     for (const [name, definition] of Object.entries(settings)) {
-      const value = env[definition.env] || definition.development;
+      const value =
+        trimValue(env[definition.env] ?? '') ||
+        trimValue(definition.development ?? '');
 
       if (!value) {
         if (definition.optional) {

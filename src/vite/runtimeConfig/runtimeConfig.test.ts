@@ -115,6 +115,40 @@ describe('runtimeConfig', () => {
       );
     });
 
+    it('should trim surrounding whitespace before checking each value', async () => {
+      vi.stubEnv('TEST_API_ORIGIN', '  https://api.example.com/  ');
+      vi.stubEnv('TEST_LABEL', '  Padded  ');
+      server = await createServer(inline());
+      await server.listen();
+
+      expect(await (await get('/config.js?t=2')).text()).toBe(
+        'window.__RUNTIME_CONFIG__ = {"apiOrigin":"https://api.example.com","label":"Padded"};\n'
+      );
+    });
+
+    it('should treat a value of only whitespace as not set', async () => {
+      vi.stubEnv('TEST_API_ORIGIN', '   ');
+      vi.stubEnv('TEST_SENTRY_DSN', ' ');
+      server = await createServer(inline());
+      await server.listen();
+
+      expect(await (await get('/config.js?t=3')).text()).toBe(
+        'window.__RUNTIME_CONFIG__ = {"apiOrigin":"http://localhost:3000","label":"From .env"};\n'
+      );
+    });
+
+    it('should not start with a required setting of only whitespace', async () => {
+      vi.stubEnv('TEST_LABEL', '   ');
+
+      await expect(
+        createServer(inline()).then((created) => {
+          server = created;
+
+          return created.listen();
+        })
+      ).rejects.toThrow('set TEST_LABEL or give label a development value');
+    });
+
     it('should load /config.js before the app', async () => {
       server = await createServer(inline());
       await server.listen();

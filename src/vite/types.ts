@@ -17,6 +17,11 @@ export interface RuntimeSettingDefinition {
   /**
    * The environment variable the setting is read from, such as `API_URL`: the container's when
    * it starts, or the dev server's, `.env` files included.
+   *
+   * @remarks
+   * Surrounding ASCII whitespace (spaces, tabs, newlines, vertical tabs, form feeds and carriage
+   * returns) is removed before the value is checked, and a value of only whitespace counts as not
+   * set. Other spaces, such as U+00A0, are kept.
    */
   env: string;
   /**
