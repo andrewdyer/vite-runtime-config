@@ -1,7 +1,7 @@
 {
   "name": "vite-runtime-config",
   "description": "A runtime configuration library for Vite applications that reads settings from the container's environment, so one build runs anywhere.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "keywords": [
     "typescript",
     "vite",
