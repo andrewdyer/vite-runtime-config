@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/andrewdyer/vite-runtime-config/compare/v1.0.0...v1.0.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* trim setting values and treat whitespace-only values as unset ([#3](https://github.com/andrewdyer/vite-runtime-config/issues/3)) ([816bdb1](https://github.com/andrewdyer/vite-runtime-config/commit/816bdb1de23579c58c1b445703cd6fd6f9ad0505))
+
 ## 1.0.0 (2026-12-02)
 
 
