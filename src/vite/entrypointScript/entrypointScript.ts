@@ -68,6 +68,7 @@ const DESCRIPTIONS: Record<RuntimeSettingType, string> = {
  * Thrown when the output path contains a single quote, which would break the script.
  *
  * @remarks
+ * Each value is trimmed of surrounding whitespace, and one of only whitespace counts as not set.
  * Every value is checked before it's written, so a bad or hostile one stops the container rather
  * than reaching the page: none can contain a quote, backslash or control character, so none can
  * break out of its JSON string.
@@ -86,7 +87,9 @@ function entrypointScript(settings: RuntimeSettings, outFile: string): string {
     const check = CHECKS[type](env);
     const append = `json="$json,\\"${name}\\":\\"$value\\""`;
     const header = `# ${name}, from ${env}: ${DESCRIPTIONS[type]}${optional ? ', optional' : ''}.
-value=\${${env}-}`;
+value=\${${env}-}
+value=\${value#"\${value%%[![:space:]]*}"}
+value=\${value%"\${value##*[![:space:]]}"}`;
 
     return optional
       ? `${header}

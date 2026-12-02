@@ -100,7 +100,7 @@ if (sentryDsn) {
 
 ### Setting types
 
-Each setting's `type` decides what the dev server and the start-up script accept. A value that fails its check stops the dev server or the container, with a message naming the environment variable.
+Each setting's `type` decides what the dev server and the start-up script accept. Surrounding whitespace is removed from each value first, and a value of only whitespace counts as not set. A value that fails its check stops the dev server or the container, with a message naming the environment variable.
 
 | Type               | Accepts                                                                                                                                                 |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |

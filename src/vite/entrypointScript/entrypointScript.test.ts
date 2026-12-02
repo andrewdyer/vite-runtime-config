@@ -98,7 +98,6 @@ describe('entrypointScript', () => {
     ['LABEL', 'say "hi"', 'must not contain'],
     ['LABEL', 'back\\slash', 'must not contain'],
     ['LABEL', 'line\nbreak', 'must not contain'],
-    ['LABEL', 'Staging\n', 'must not contain'],
     ['API_ORIGIN', 'https://api.example.com:abc', 'valid host and port'],
     ['API_ORIGIN', 'https://api.example.com?x=1', 'with no path'],
     ['DOCS_URL', 'https://?', 'valid host and port'],
@@ -149,6 +148,33 @@ describe('entrypointScript', () => {
     });
 
     expect(result.status === 0).toBe(devAccepts);
+  });
+
+  it('should trim surrounding whitespace, newlines included, before checking each value', () => {
+    const result = run({
+      API_ORIGIN: '  https://api.example.com/  ',
+      DOCS_URL: '\thttps://docs.example.com/guide?v=2 ',
+      LABEL: 'Staging EU\n',
+    });
+
+    expect(result.status).toBe(0);
+    expect(readFileSync(out, 'utf8')).toBe(
+      'window.__RUNTIME_CONFIG__ = {"apiOrigin":"https://api.example.com","docsUrl":"https://docs.example.com/guide?v=2","label":"Staging EU"};\n'
+    );
+  });
+
+  it('should fail when a required setting is only whitespace', () => {
+    const result = run({ ...valid, LABEL: '   ' });
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('vite-runtime-config: LABEL must be set');
+  });
+
+  it('should leave out an optional setting of only whitespace', () => {
+    const result = run({ ...valid, SENTRY_DSN: ' \t ' });
+
+    expect(result.status).toBe(0);
+    expect(readFileSync(out, 'utf8')).not.toContain('sentryDsn');
   });
 
   it('should check an optional setting when it is set', () => {

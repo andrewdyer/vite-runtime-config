@@ -81,14 +81,16 @@ function runtimeConfig(options: RuntimeConfigOptions): Plugin {
   const configPath = () => `${config.base}config.js`;
 
   /**
-   * Resolves each setting from the environment or its development value, checking each.
+   * Resolves each setting from the environment or its development value, trimming and checking
+   * each. A value of only whitespace counts as not set.
    */
   const developmentSettings = (): Record<string, string> => {
     const env = loadEnv(config.mode, config.envDir || config.root, '');
     const values: Record<string, string> = {};
 
     for (const [name, definition] of Object.entries(settings)) {
-      const value = env[definition.env] || definition.development;
+      const value =
+        env[definition.env]?.trim() || definition.development?.trim();
 
       if (!value) {
         if (definition.optional) {
