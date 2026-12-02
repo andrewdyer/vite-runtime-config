@@ -1,3 +1,4 @@
+import { ORIGIN_PATTERN, URL_PATTERN } from '@/vite/patterns';
 import type { RuntimeSettingType } from '@/vite/types';
 
 /**
@@ -19,7 +20,7 @@ const checkValue = (
     case 'origin': {
       const origin = value.replace(/\/$/, '');
 
-      if (!/^https?:\/\/[A-Za-z0-9.:_~-]+$/.test(origin)) {
+      if (!new RegExp(ORIGIN_PATTERN).test(origin)) {
         throw new Error(
           `vite-runtime-config: ${env} must be a plain http(s) origin with no path, such as https://api.example.com, not: ${value}`
         );
@@ -32,6 +33,12 @@ const checkValue = (
       if (!/^https?:\/\/[^\s"\\<>\x00-\x1f\x7f]+$/.test(value)) {
         throw new Error(
           `vite-runtime-config: ${env} must be an http(s) URL without spaces, quotes, backslashes or angle brackets, not: ${value}`
+        );
+      }
+
+      if (!new RegExp(URL_PATTERN).test(value)) {
+        throw new Error(
+          `vite-runtime-config: ${env} must be an http(s) URL with a valid host and port, not: ${value}`
         );
       }
 

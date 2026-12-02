@@ -1,3 +1,4 @@
+import { ORIGIN_PATTERN, URL_PATTERN } from '@/vite/patterns';
 import type { RuntimeSettings, RuntimeSettingType } from '@/vite/types';
 
 /**
@@ -11,11 +12,14 @@ case "$value" in
   *) fail "${env} must be an http(s) origin, such as https://api.example.com, not: $value" ;;
 esac
 case "$value" in
-  *[!A-Za-z0-9.:/_~-]*) fail "${env} must be a plain http(s) origin, not: $value" ;;
+  *'"'*|*'\\'*|*'<'*|*'>'*|*[[:space:]]*|*[[:cntrl:]]*)
+    fail "${env} must be a plain http(s) origin, not: $value" ;;
 esac
 case "\${value#*://}" in
-  */*) fail "${env} must be an origin, with no path: $value" ;;
-esac`,
+  */*|*'?'*|*'#'*) fail "${env} must be an origin, with no path: $value" ;;
+esac
+printf '%s\\n' "$value" | grep -Eq '${ORIGIN_PATTERN}' ||
+  fail "${env} must be a plain http(s) origin with a valid host and port, not: $value"`,
   url: (env) => `case "$value" in
   http://?*|https://?*) ;;
   *) fail "${env} must be an http(s) URL, not: $value" ;;
@@ -23,7 +27,9 @@ esac
 case "$value" in
   *'"'*|*'\\'*|*'<'*|*'>'*|*[[:space:]]*|*[[:cntrl:]]*)
     fail "${env} must not contain spaces, quotes, backslashes or angle brackets: $value" ;;
-esac`,
+esac
+printf '%s\\n' "$value" | grep -Eq '${URL_PATTERN}' ||
+  fail "${env} must be an http(s) URL with a valid host and port, not: $value"`,
   string: (env) => `case "$value" in
   *'"'*|*'\\'*|*[[:cntrl:]]*)
     fail "${env} must not contain quotes, backslashes or control characters" ;;
@@ -80,7 +86,7 @@ function entrypointScript(settings: RuntimeSettings, outFile: string): string {
     const check = CHECKS[type](env);
     const append = `json="$json,\\"${name}\\":\\"$value\\""`;
     const header = `# ${name}, from ${env}: ${DESCRIPTIONS[type]}${optional ? ', optional' : ''}.
-value=$(printenv ${env} || true)`;
+value=\${${env}-}`;
 
     return optional
       ? `${header}
