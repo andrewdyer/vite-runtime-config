@@ -3,6 +3,9 @@ name: Publish
 on:
   push:
     tags: ['v*']
+  # Lets a release tag be published by hand from the Actions tab. Choose the
+  # tag, such as v1.0.1, as the ref; the version check below stops any other.
+  workflow_dispatch:
 
 concurrency:
   group: publish-${{ github.ref }}
