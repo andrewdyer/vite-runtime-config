@@ -102,11 +102,13 @@ if (sentryDsn) {
 
 Each setting's `type` decides what the dev server and the start-up script accept. A value that fails its check stops the dev server or the container, with a message naming the environment variable.
 
-| Type               | Accepts                                                             |
-| ------------------ | ------------------------------------------------------------------- |
-| `string` (default) | Any text without quotes, backslashes or control characters          |
-| `url`              | An `http(s)` URL without spaces, quotes, backslashes or `<` and `>` |
-| `origin`           | An `http(s)` origin with no path; a trailing slash is dropped       |
+| Type               | Accepts                                                                                                                                                 |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `string` (default) | Any text without quotes, backslashes or control characters                                                                                              |
+| `url`              | An `http(s)` URL with a valid host and port, without spaces, quotes, backslashes or `<` and `>`                                                         |
+| `origin`           | An `http(s)` origin with a valid host and port, including IPv6 such as `http://[::1]:3000`, and no path, query or fragment; a trailing slash is dropped |
+
+Setting names use letters, digits and underscores, such as `apiUrl`. Environment variables can't be named `json` or `value`, which the start-up script uses itself.
 
 Every value is public: `/config.js` is served to anyone who loads the page, so it must never hold secrets.
 
