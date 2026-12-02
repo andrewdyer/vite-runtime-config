@@ -3,6 +3,9 @@ name: Release
 on:
   push:
     branches: [main]
+  # Lets the release be run by hand from the Actions tab when a push to main
+  # didn't start it, such as during a GitHub Actions outage.
+  workflow_dispatch:
 
 concurrency:
   group: release-${{ github.ref }}
